@@ -268,6 +268,26 @@ def('INV19', '天气断言（条件威力/体系加成/必中）在卡面无源�
   }
   return bad.length ? ('无源却写完成时天气断言 ' + bad.slice(0, 3).join(' / ')) : null;
 }, c => true);
+const TR_SET437 = {226:'电场',227:'精神场地',228:'薄雾场地',229:'青草场地',834:'剧毒场地'};
+const TR_SMV437 = {604:'电场',641:'精神场地',581:'薄雾场地',580:'青草场地'};
+function trSrcOf437(c) {
+  const m = {};
+  ((c.b && c.b.abi) || []).forEach(a => { const v = TR_SET437[+a.id]; if (v) m[v] = 1; });
+  try { ((c.s && c.s.inns) || []).forEach(n => { const v = TR_SET437[+H.abiIdByZhOrEn(n)]; if (v) m[v] = 1; }); } catch (e) {}
+  ((c.b && c.b.mv && c.b.mv.main) || []).forEach(x => { const v = TR_SMV437[+x.id]; if (v) m[v] = 1; });
+  return m;
+}
+def('INV20', '场地增伤断言（电场/青草/精神/薄雾/剧毒）卡面无源时须带「需开X」限定', c => {
+  if (!c.b || !(c.b.mv && c.b.mv.main)) return null;
+  const src = trSrcOf437(c), bad = [];
+  for (const slot of c.b.mv.main) {
+    for (const w of (slot.why || [])) {
+      const m = /^(电场|青草场地|精神场地|薄雾场地|剧毒场地)属性增伤×([\d.]+)$/.exec(String(w || ''));
+      if (m && !src[m[1]]) bad.push(m[1] + '@' + slot.id);
+    }
+  }
+  return bad.length ? ('无源却写完成时场地断言 ' + bad.slice(0, 3).join(' / ')) : null;
+}, c => true);
 // ---- 执行 ----
 const probe = process.argv.indexOf('--probe') >= 0;
 // 中文按 2 宽补齐（Node 的 console.log 不支持 %-58s 这类 printf 填充）

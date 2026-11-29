@@ -17988,6 +17988,27 @@ function _deriveBuildsCore(s,team){
       }
     }
   }catch(eWxWhy4436){eWxWhy4436.name}});
+  /* v4.437 场地增伤断言「卡面无源」事实收口：weatherAdjOf 与天气共用 ownWxList（特性池/能学设置招的潜力），
+     成卡若特性候选池、天性与四招都没有对应场地制造者/场地招，仍写「电场属性增伤×1.3」就是把潜力写成事实。
+     末尾按卡面可选项（特性池 id + 天性 + 四招场地招）改写为条件式；只改 why 文案，不动 id/数值/选招（gates 第四十五节）。 */
+  out.forEach(function(b){try{
+    var _ts437={};
+    var _ST437={226:"电场",227:"精神场地",228:"薄雾场地",229:"青草场地",834:"剧毒场地"};
+    var _SMV437={604:"电场",641:"精神场地",581:"薄雾场地",580:"青草场地"};
+    ((b&&b.abi)||[]).forEach(function(a){var _v=_ST437[+a.id];if(_v)_ts437[_v]=1});
+    try{((s&&s.inns)||[]).forEach(function(n){var _v3=_ST437[+abiIdByZhOrEn(n)];if(_v3)_ts437[_v3]=1})}catch(eTrInn437){eTrInn437.name}
+    ((b&&b.mv&&b.mv.main)||[]).forEach(function(x){var _v2=_SMV437[+x.id];if(_v2)_ts437[_v2]=1});
+    var _hm437=(b&&b.mv&&b.mv.main)||[];
+    for(var _i437=0;_i437<_hm437.length;_i437++){
+      var _sl437=_hm437[_i437];if(!Array.isArray(_sl437.why))continue;
+      for(var _j437=0;_j437<_sl437.why.length;_j437++){
+        var _w437=String(_sl437.why[_j437]||"");
+        var _m437=/^(电场|青草场地|精神场地|薄雾场地|剧毒场地)属性增伤×([\d.]+)$/.exec(_w437);
+        if(_m437&&!_ts437[_m437[1]])
+          _sl437.why[_j437]=_m437[1]+"属性增伤×"+_m437[2]+"（需开"+_m437[1]+"）";
+      }
+    }
+  }catch(eTrWhy4437){eTrWhy4437.name}});
   return out;}
 function sideDisp(bd){
   /* v4.368：方向标签要与实际招式口径对齐 —— 肉盾/受队/联防/辅助类流派只带 ≤1 个伤害招时，
@@ -21494,7 +21515,7 @@ function mateTags(r){
    （耐久/受语义）；『轮转』在单精灵层结构性不出现（cand ⑤ 需 pivCount≥2，空队伍恒 ≤1）
    ⇒ 该映射对单精灵层产物零影响（A5 已验：20 只保护名单不受角色映射污染）。
    ================================================================================== */
-var ER_ENGINE_VER='v4.436';
+var ER_ENGINE_VER='v4.437';
 /* v4.183 修复：页头版本号原先是手写死的文本（曾长期停在 v4.179，与实际引擎版本脱节，用户无法确认用没用上最新版）。
    现在唯一真源 = ER_ENGINE_VER，页头改为由它回填；以后升版只改上面一行即可。 */
 (function(){try{var e=document.getElementById('erVerNo');if(e)e.textContent=ER_ENGINE_VER}catch(_){}})();
