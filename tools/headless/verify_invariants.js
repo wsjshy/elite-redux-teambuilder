@@ -288,6 +288,17 @@ def('INV20', '场地增伤断言（电场/青草/精神/薄雾/剧毒）卡面�
   }
   return bad.length ? ('无源却写完成时场地断言 ' + bad.slice(0, 3).join(' / ')) : null;
 }, c => true);
+// INV21：TERRAIN_DMG 必须与源码 battle_util.c（terrain→type 映射 + 1.3 倍率）同源全档
+// 源码：battle_util.c L7181-7203 —— Electric→电 / Psychic→超能力 / Grassy→草 / Misty→妖精 / Toxic→毒，
+// 命中同属性 moveType 时 MUL_MODIFIER(1.3)。v4.438 前漏「薄雾场地→妖精」，致薄雾源卡的妖精招少算 ×1.3。
+const TRUTH_TERRAIN438 = {'电场':'电','精神场地':'超能力','青草场地':'草','薄雾场地':'妖精','剧毒场地':'毒'};
+def('INV21', 'TERRAIN_DMG 五档齐全且与源码同源（电场/精神/青草/薄雾/剧毒 → 电/超/草/妖/毒）', c => {
+  const m = H.TERRAIN_DMG || {};
+  const bad = [];
+  for (const k in TRUTH_TERRAIN438) if (m[k] !== TRUTH_TERRAIN438[k]) bad.push(k + '=' + (m[k] || '(缺)'));
+  for (const k in m) if (!TRUTH_TERRAIN438[k]) bad.push('多出档:' + k);
+  return bad.length ? ('TERRAIN_DMG 与源码不同源：' + bad.join(' / ')) : null;
+}, c => c.tag === 'six' && c.i === 0);
 // ---- 执行 ----
 const probe = process.argv.indexOf('--probe') >= 0;
 // 中文按 2 宽补齐（Node 的 console.log 不支持 %-58s 这类 printf 填充）

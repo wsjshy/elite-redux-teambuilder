@@ -295,7 +295,7 @@ function fracTxt(v){return v?('1/'+Math.round(1/v)):''}
 /* 天气属性增伤（只有雨/晴有伤害档；沙/雪 在 ER 是防御向） */
 var WX_DMG={'雨':'水','晴':'火'};
 /* 场地属性增伤 */
-var TERRAIN_DMG={'电场':'电','精神场地':'超能力','青草场地':'草','剧毒场地':'毒'};
+var TERRAIN_DMG={'电场':'电','精神场地':'超能力','青草场地':'草','薄雾场地':'妖精','剧毒场地':'毒'};
 /* 雨/雪必中招（ER 官方：雨→打雷87/暴风542；雪→暴风雪59） */
 var WX_NEVERMISS={'雨':[87,542],'雪':[59]};
 /* 天气/场地数值文案（B10，全部读 WCONF） */
@@ -21515,7 +21515,7 @@ function mateTags(r){
    （耐久/受语义）；『轮转』在单精灵层结构性不出现（cand ⑤ 需 pivCount≥2，空队伍恒 ≤1）
    ⇒ 该映射对单精灵层产物零影响（A5 已验：20 只保护名单不受角色映射污染）。
    ================================================================================== */
-var ER_ENGINE_VER='v4.437';
+var ER_ENGINE_VER='v4.438';
 /* v4.183 修复：页头版本号原先是手写死的文本（曾长期停在 v4.179，与实际引擎版本脱节，用户无法确认用没用上最新版）。
    现在唯一真源 = ER_ENGINE_VER，页头改为由它回填；以后升版只改上面一行即可。 */
 (function(){try{var e=document.getElementById('erVerNo');if(e)e.textContent=ER_ENGINE_VER}catch(_){}})();
@@ -23483,7 +23483,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   buildTeam:buildTeam,FUNC_MV:FUNC_MV,findTeammates:findTeammates,
   comboBuildsOf:comboBuildsOf,sanitizeBuild:sanitizeBuild,ABI:ABI,
   mateRoleOf:mateRoleOf,MATE_ROLE_PRIO:MATE_ROLE_PRIO,
-  coreSys:coreSys,isWxSys:isWxSys,
+  coreSys:coreSys,isWxSys:isWxSys,TERRAIN_DMG:TERRAIN_DMG,
   learnC:learnC,isFinalSp:isFinalSp,isValidSp:isValidSp,atkBest:atkBest,
   _ER_BOOST_ROLE:_ER_BOOST_ROLE,isRealWallSet:isRealWallSet,isGlassCannon:isGlassCannon,
   needList:needList,NEED_KINDS:NEED_KINDS,

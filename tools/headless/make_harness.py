@@ -38,7 +38,7 @@ EXPORT = r"""
   buildTeam:buildTeam,FUNC_MV:FUNC_MV,findTeammates:findTeammates,
   comboBuildsOf:comboBuildsOf,sanitizeBuild:sanitizeBuild,ABI:ABI,
   mateRoleOf:mateRoleOf,MATE_ROLE_PRIO:MATE_ROLE_PRIO,
-  coreSys:coreSys,isWxSys:isWxSys,
+  coreSys:coreSys,isWxSys:isWxSys,TERRAIN_DMG:TERRAIN_DMG,
   learnC:learnC,isFinalSp:isFinalSp,isValidSp:isValidSp,atkBest:atkBest,
   _ER_BOOST_ROLE:_ER_BOOST_ROLE,isRealWallSet:isRealWallSet,isGlassCannon:isGlassCannon,
   needList:needList,NEED_KINDS:NEED_KINDS,
