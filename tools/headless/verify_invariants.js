@@ -299,6 +299,24 @@ def('INV21', 'TERRAIN_DMG 五档齐全且与源码同源（电场/精神/青草/
   for (const k in m) if (!TRUTH_TERRAIN438[k]) bad.push('多出档:' + k);
   return bad.length ? ('TERRAIN_DMG 与源码不同源：' + bad.join(' / ')) : null;
 }, c => c.tag === 'six' && c.i === 0);
+// INV22：本系口径分层——实伤倍率 1.5（源码 StabMultiplierInHalves）/ 评分权重 1.6（设计偏好）
+// v4.439 前「本系×1.6」把评分权重写成伤害倍率：源码 battle_util.c L7563-7575 只有 2=×1.0 / 3=×1.5 / 4=×2.0（适应力），
+// 全库无 1.6；伤害面板早已写「本系×1.5」。对账显示若权重直接降到 1.5，234 张卡换招、28 张本系大威力招被替身/低威力补盲顶掉，
+// 故权重保留 1.6，但文案必须写成「本系权重×1.6」，不得再冒充伤害倍率。
+const whyHasStab = c => (c.b && c.b.mv && c.b.mv.main || []).some(m => (m.why || []).some(w => /本系/.test(String(w))));
+def('INV22', '本系倍率/权重分层：STAB_MUL=1.5 与源码同源，文案只写「本系权重×1.6」不冒充伤害倍率', c => {
+  const bad = [];
+  if (H.STAB_MUL !== 1.5) bad.push('STAB_MUL=' + H.STAB_MUL + '（应为 1.5）');
+  if (H.STAB_MUL_ADAPT !== 2.0) bad.push('STAB_MUL_ADAPT=' + H.STAB_MUL_ADAPT + '（适应力应为 2.0）');
+  if (H.STAB_W !== 1.6) bad.push('STAB_W=' + H.STAB_W + '（评分权重应为 1.6）');
+  const ws = [];
+  (c.b && c.b.mv && c.b.mv.main || []).forEach(m => (m.why || []).forEach(w => {
+    const s = String(w);
+    if (/本系×1\.6/.test(s)) ws.push('裸倍率写法:' + s);
+    if (/本系权重×/.test(s) && !/本系权重×1\.6/.test(s)) ws.push('权重值非1.6:' + s);
+  }));
+  return (bad.length ? bad.join(' / ') : null) || (ws.length ? ws.slice(0, 2).join(' | ') : null);
+}, c => c.tag === 'six' && c.i === 0 ? true : whyHasStab(c));
 // ---- 执行 ----
 const probe = process.argv.indexOf('--probe') >= 0;
 // 中文按 2 宽补齐（Node 的 console.log 不支持 %-58s 这类 printf 填充）

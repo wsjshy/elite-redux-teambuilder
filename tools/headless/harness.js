@@ -295,7 +295,12 @@ function fracTxt(v){return v?('1/'+Math.round(1/v)):''}
 /* 天气属性增伤（只有雨/晴有伤害档；沙/雪 在 ER 是防御向） */
 var WX_DMG={'雨':'水','晴':'火'};
 /* 场地属性增伤 */
-var TERRAIN_DMG={'电场':'电','精神场地':'超能力','青草场地':'草','薄雾场地':'妖精','剧毒场地':'毒'};
+var TERRAIN_DMG={'电场':'电','精神场地':'超能力','青草场地':'草','薄雾场地':'妖精','剧毒场地':'毒'};
+/* v4.439 本系倍率单一真源（源码 battle_util.c StabMultiplierInHalves：2=×1.0 / 3=×1.5 / 4=×2.0 适应力） */
+var STAB_MUL=1.5,STAB_MUL_ADAPT=2.0;
+/* 评分用本系偏好权重：刻意高于实伤 1.5（本系招少受属性预判影响、伤害更稳）。
+   v4.439 对账：若把权重直接降到 1.5，全库 234 张卡换招，其中 28 张本系大威力招被替身/低威力补盲顶掉（如大王燕和风突袭→替身），故权重保持 1.6，仅把文案从「本系×1.6」改为「本系权重×1.6」，不再冒充伤害倍率。 */
+var STAB_W=1.6,STAB_W_ADAPT=2.0;
 /* 雨/雪必中招（ER 官方：雨→打雷87/暴风542；雪→暴风雪59） */
 var WX_NEVERMISS={'雨':[87,542],'雪':[59]};
 /* 天气/场地数值文案（B10，全部读 WCONF） */
@@ -336,7 +341,7 @@ function wxRuleHtml(){
     ['除钉范围','除钉','高速旋转清自身侧 ／ 清除浓雾清双方钉子、墙仅对手侧、降闪避 1 级（均不清场地）',''],
     ['冻伤','冻伤','每回合 '+fracTxt(WCONF.frostbite.dmgFraction)+' 最大HP · 特攻 ×'+WCONF.frostbite.spAtkMult+' · 冰雹触发 ×'+WCONF.frostbite.hailChanceMult,''],
     ['剧毒场地','剧毒场地','存在 '+WCONF.toxicTerrain.durTurns+' 回合 · 毒招 ×'+WCONF.toxicTerrain.boost+'（+'+pct(WCONF.toxicTerrain.boost-1)+'）· 非毒钢接地每回合 '+fracTxt(WCONF.toxicTerrain.dmgFraction)+'（毒种子：'+WCONF.toxicTerrain.seed+'）',''],
-    ['-ate 属性转换','-ate 属性转换','倍率 ×'+ABI_ATE.multiplier+'；三特例 ×1.1：Normalize / Crystallize / Superconductor；皮肤系（6+1 条）来源=一般，Crystallize 来源=岩石→冰、Superconductor 来源=钢→电；转换后按本系 ×1.6；触发率 '+ABI_ATE.procChance,''],
+    ['-ate 属性转换','-ate 属性转换','倍率 ×'+ABI_ATE.multiplier+'；三特例 ×1.1：Normalize / Crystallize / Superconductor；皮肤系（6+1 条）来源=一般，Crystallize 来源=岩石→冰、Superconductor 来源=钢→电；转换后按本系 ×1.5；触发率 '+ABI_ATE.procChance,''],
     ['天气归属（谁主导）','天气归属',wxGrantTxt(),''],
     ['威胁库使用率先验（弱先验）','使用率先验',threatPriorLine(),'']
   ];
@@ -646,8 +651,8 @@ var GLOSS_FALLBACK=[
   {term:'剧毒',brief:'每回合伤害递增（1/16→2/16→…）；毒/钢属性免疫。'},
   {term:'先制',brief:'先制等级 +1～+7 决定同回合出手顺序；戏法空间内先制 -7 且更慢者先手。'},
   {term:'蓄力',brief:'间隔型招式：命中后下一回合无法行动（破坏光线/疯狂植物/爆炸烈焰等）。引擎按代价 ×0.85 计权。'},
-  {term:'属性转换',brief:'-ate 家族特性：来源属性招式转为目标属性并按本系 STAB ×1.6 结算；280 结晶化（岩石→冰）、659 超导体（钢→电）为特例 +10%。'},
-  {term:'本系',brief:'招式属性与自身属性一致 → STAB ×1.6；经 -ate 转换后的属性同样算本系。'},
+  {term:'属性转换',brief:'-ate 家族特性：来源属性招式转为目标属性并按本系 STAB ×1.5 结算；280 结晶化（岩石→冰）、659 超导体（钢→电）为特例 +10%。'},
+  {term:'本系',brief:'招式属性与自身属性一致 → STAB ×1.5；经 -ate 转换后的属性同样算本系。'},
   {term:'免疫',brief:'属性免疫或特性免疫（蓄电/引水/飘浮/储水等）使对应属性招完全无效；配招需保留补盲手段。'},
   {term:'天气手',brief:'持有出场设置天气/场地特性或可学对应天气招的宝可梦，为天气体系提供起手（核心自身非设置手时由队友提供）。'}
 ];
@@ -798,7 +803,7 @@ function bestPowOf(s,side,conv){
     var okSide=(side==='双刀')?true:(side==='物理'?m[4]==='物理':m[4]==='特殊');  /* 数据层 m[4] 为中文分类（物理/特殊/变化）；旧写法比 'PHYSICAL' 永不命中 */
     if(!okSide)return;
     var ty=effMvType(s,m,conv||convOf(s));
-    var stab=(ty===s.t1||ty===s.t2)?1.6:1;
+    var stab=(ty===s.t1||ty===s.t2)?STAB_W:1;
     var pw=(m[5]||0)*stab;
     if(pw>best)best=pw;
   });
@@ -1203,7 +1208,7 @@ function abiTagLines(id){
   if(g.def)L.push('防御强化（def）：'+(typeof g.def==='string'?g.def:JSON.stringify(g.def)));
   if(g.conv){
     var cv=g.conv;
-    L.push('属性转换（conv）：'+(typeof cv==='object'?((cv.src||'一般')+' 系招 → '+cv.conv+' 系'):(cv+'（来源 一般）'))+'，按本系 STAB ×1.6 结算');
+    L.push('属性转换（conv）：'+(typeof cv==='object'?((cv.src||'一般')+' 系招 → '+cv.conv+' 系'):(cv+'（来源 一般）'))+'，按本系 STAB ×1.5 结算');
   }
   if(g.nt)L.push('备注：'+g.nt);
   Object.keys(g).forEach(function(k){if(['im','hf','add','out','def','conv','nt'].indexOf(k)<0)L.push(k+'：'+JSON.stringify(g[k]))});
@@ -1218,7 +1223,7 @@ function coreRuleBrief(s,bd){
   L.push('命中 <85 ×0.8 / 85~89 ×0.95 / 必中 ×1.05；僵直·蓄力 ×0.85；反伤 ×0.9');
   L.push('无目标免疫风险：本系主攻豁免（仅警示）、非本系补盲 ×0.7；有目标真免疫 ×0.5');
   var cv=convOf(s);
-  if(cv)L.push('-ate 属性转换：'+convSrcLabel(cv)+'→'+cv.type+'（按本系 STAB ×1.6，转换招 ×'+ateMulOf(cv.id)+'）');
+  if(cv)L.push('-ate 属性转换：'+convSrcLabel(cv)+'→'+cv.type+'（按本系 STAB ×1.5，转换招 ×'+ateMulOf(cv.id)+'）');
   return L.join('　·　');
 }
 /* 队友行（整体列表 + 各流派列表共用） */
@@ -14039,8 +14044,9 @@ function _pickAttacksCore(s,side,n,role){
     var ty=effMvType(s,m,conv);
     var convHit=!!(conv&&m[3]===(conv.src||'一般'));
     var stab=(ty===s.t1||ty===s.t2)||(convHit&&ABI_ATE.stabConvert);
-    /* v4.52 R9-E2：适应力(本系×2)本系权重 1.6→2.0；自由者/变身者按动态本系不额外加（保守）。 */
-    var _stabMul=stab?(names.indexOf('适应力')>-1?2.0:1.6):1;
+    /* v4.52 R9-E2：适应力(本系×2)本系权重 →2.0；自由者/变身者按动态本系不额外加（保守）。
+   v4.439：基础本系权重提为常量 STAB_W(1.6)，仅代表评分偏好；实伤倍率见 STAB_MUL(1.5，源码 StabMultiplierInHalves）。 */
+    var _stabMul=stab?(names.indexOf('适应力')>-1?STAB_W_ADAPT:STAB_W):1;
     /* B5 + v3.23：-ate 转换招输出倍率按特性取值（ateMulOf）——宏族 ×1.0（无 10% 加成）、三特例 ×1.1 */
     var ateMul=(convHit?ateMulOf(conv.id):1);
     var h=hitAdjOf(m),w=weatherAdjOf(s,m,learn,conv),a=abiAdjOf(s,side,ty,names,null,stab),c=costOf(s,m,hasRec);
@@ -14064,7 +14070,7 @@ function _pickAttacksCore(s,side,n,role){
     try{if(smogonOn()){var _spm=smogonPct(smogonPriorOf(s.id),'moves',id);if(_spm>0){smogB=SMOGON_PRIOR_W*SMOGON_MOVE_GAIN*(_spm/100);sc*=(1+smogB)}}}catch(e){}
     var why=['威力'+pow];
     if(sm.mul!==1)why.push('体系加成 '+sm.name+' ×'+sm.mul+'（'+arch+'）');
-    if(stab)why.push('本系×1.6'+(convHit?('（-ate 属性转换：'+((conv.src&&conv.src!=='一般')?(conv.src+'→'+conv.type+' '):'')+'×'+ateMul+' + 本系 STAB）'):''));
+    if(stab)why.push('本系权重×'+STAB_W+(convHit?('（-ate 属性转换：'+((conv.src&&conv.src!=='一般')?(conv.src+'→'+conv.type+' '):'')+'×'+ateMul+' + 本系 STAB）'):''));
     if(h.why)why.push(h.why);
     if(prio>0)why.push('先制+'+prio+'×1.3');
     if(covAdj>1)why.push('打击面'+cover.length+'属性×'+covAdj.toFixed(2));
@@ -21515,7 +21521,7 @@ function mateTags(r){
    （耐久/受语义）；『轮转』在单精灵层结构性不出现（cand ⑤ 需 pivCount≥2，空队伍恒 ≤1）
    ⇒ 该映射对单精灵层产物零影响（A5 已验：20 只保护名单不受角色映射污染）。
    ================================================================================== */
-var ER_ENGINE_VER='v4.438';
+var ER_ENGINE_VER='v4.439';
 /* v4.183 修复：页头版本号原先是手写死的文本（曾长期停在 v4.179，与实际引擎版本脱节，用户无法确认用没用上最新版）。
    现在唯一真源 = ER_ENGINE_VER，页头改为由它回填；以后升版只改上面一行即可。 */
 (function(){try{var e=document.getElementById('erVerNo');if(e)e.textContent=ER_ENGINE_VER}catch(_){}})();
@@ -22615,7 +22621,7 @@ function renderCore(s){
     '<div style="font-size:14.5px;margin-top:2px">除钉：229 高速旋转（清自身侧）/ 432 清除浓雾（清双方钉子、墙仅对手侧、降闪避 1 级）——均不清场地；黏黏网（564）→ 换人 -1 速（飞行/飘浮/气球免疫）</div>'+
     '<div style="font-size:14.5px;margin-top:2px">剧毒场地：'+WCONF.toxicTerrain.durTurns+' 回合 / 毒招 ×'+WCONF.toxicTerrain.boost+'（+'+pct(WCONF.toxicTerrain.boost-1)+'） / 非毒钢接地每回合 '+fracTxt(WCONF.toxicTerrain.dmgFraction)+' 最大HP</div>'+
     (ownWx.length?'<div style="font-size:14.5px;margin-top:2px">本只体系：'+ownWx.map(function(o){return esc(o.sys)+'（'+esc(o.src)+'）'}).join(' / ')+'</div>':'')+
-    (cvCard?'<div style="font-size:14.5px;margin-top:2px">-ate 属性转换：'+esc(cvCard.abi)+'（'+esc(cvCard.scope)+'）→ '+convSrcLabel(cvCard)+'转为 '+tlabel(cvCard.type)+'、按本系 ×1.6 ＋ 转换招 ×'+ateMulOf(cvCard.id)+(ateMulOf(cvCard.id)>1?'（三特例 ×1.1）':'（宏族 ×1.0，无 10% 加成）')+(cvCard.src&&cvCard.src!=='一般'?'（来源属性 '+cvCard.src+'→'+cvCard.type+'，非一般系来源）':'')+'</div>':'')+
+    (cvCard?'<div style="font-size:14.5px;margin-top:2px">-ate 属性转换：'+esc(cvCard.abi)+'（'+esc(cvCard.scope)+'）→ '+convSrcLabel(cvCard)+'转为 '+tlabel(cvCard.type)+'、按本系 ×1.5 ＋ 转换招 ×'+ateMulOf(cvCard.id)+(ateMulOf(cvCard.id)>1?'（三特例 ×1.1）':'（宏族 ×1.0，无 10% 加成）')+(cvCard.src&&cvCard.src!=='一般'?'（来源属性 '+cvCard.src+'→'+cvCard.type+'，非一般系来源）':'')+'</div>':'')+
     '<details class="inline"><summary>📐 判定基准：天气/场地回合与倍率'+esc(v4ContractNote())+'—— 展开看每招倍率构成</summary>'+
     '<div style="margin-top:4px">流派卡「选招依据 / 判定基准」两行给出每招倍率构成（威力×本系×命中×先制×补盲×天气×功能×特性）。</div></details>'+
     '</div>';
@@ -23484,6 +23490,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   comboBuildsOf:comboBuildsOf,sanitizeBuild:sanitizeBuild,ABI:ABI,
   mateRoleOf:mateRoleOf,MATE_ROLE_PRIO:MATE_ROLE_PRIO,
   coreSys:coreSys,isWxSys:isWxSys,TERRAIN_DMG:TERRAIN_DMG,
+  STAB_MUL:STAB_MUL,STAB_W:STAB_W,STAB_MUL_ADAPT:STAB_MUL_ADAPT,STAB_W_ADAPT:STAB_W_ADAPT,
   learnC:learnC,isFinalSp:isFinalSp,isValidSp:isValidSp,atkBest:atkBest,
   _ER_BOOST_ROLE:_ER_BOOST_ROLE,isRealWallSet:isRealWallSet,isGlassCannon:isGlassCannon,
   needList:needList,NEED_KINDS:NEED_KINDS,

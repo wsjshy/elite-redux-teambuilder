@@ -39,6 +39,7 @@ EXPORT = r"""
   comboBuildsOf:comboBuildsOf,sanitizeBuild:sanitizeBuild,ABI:ABI,
   mateRoleOf:mateRoleOf,MATE_ROLE_PRIO:MATE_ROLE_PRIO,
   coreSys:coreSys,isWxSys:isWxSys,TERRAIN_DMG:TERRAIN_DMG,
+  STAB_MUL:STAB_MUL,STAB_W:STAB_W,STAB_MUL_ADAPT:STAB_MUL_ADAPT,STAB_W_ADAPT:STAB_W_ADAPT,
   learnC:learnC,isFinalSp:isFinalSp,isValidSp:isValidSp,atkBest:atkBest,
   _ER_BOOST_ROLE:_ER_BOOST_ROLE,isRealWallSet:isRealWallSet,isGlassCannon:isGlassCannon,
   needList:needList,NEED_KINDS:NEED_KINDS,
